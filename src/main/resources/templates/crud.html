@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion produits</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-50">
+
+<div class="max-w-6xl mx-auto px-4 py-10 space-y-6">
+
+    <!-- Header -->
+    <!-- En haut du <body>, avant le <div class="max-w-..."> -->
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img th:src="@{/images/stockly.jpeg}"
+                     alt="Stockly Logo"
+                     class="w-12 h-12 rounded-lg object-cover shadow-lg shadow-indigo-500/20">
+                <div>
+                    <h1 class="text-lg font-semibold text-slate-50">Stockly</h1>
+                    <p class="text-xs text-slate-400">Gestion de stock intelligente</p>
+                </div>
+            </div>
+
+            <nav class="flex items-center gap-2">
+                <a th:href="@{/}"
+                   class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+                    Dashboard
+                </a>
+                <a th:href="@{/search}"
+                   class="px-3 py-1.5 text-xs rounded-lg bg-indigo-600 text-white">
+                    Recherche
+                </a>
+                <a th:href="@{/crud}"
+                   class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+                    Gestion CRUD
+                </a>
+            </nav>
+        </div>
+    </header>
+
+
+    <!-- Barre d’actions -->
+    <section class="flex items-center justify-between">
+        <button type="button"
+                class="px-4 py-2 text-xs rounded-xl bg-indigo-600 text-white hover:bg-indigo-500"
+                onclick="openProductModal()">
+            ➕ Nouveau produit
+        </button>
+        <button type="button"
+                class="px-3 py-2 text-xs rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700"
+                onclick="loadProducts()">
+            🔄 Recharger
+        </button>
+    </section>
+
+    <!-- Tableau produits -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-2xl shadow-lg shadow-slate-950/40 overflow-hidden">
+        <div class="border-b border-slate-800 px-4 py-3 flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-100">Produits</span>
+            <span id="productCount" class="text-slate-400">0 produit</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-xs">
+                <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+                <tr>
+                    <th class="px-4 py-2 text-left font-medium">Nom</th>
+                    <th class="px-4 py-2 text-left font-medium">Catégorie</th>
+                    <th class="px-4 py-2 text-left font-medium">Marque</th>
+                    <th class="px-4 py-2 text-right font-medium">Prix (€)</th>
+                    <th class="px-4 py-2 text-center font-medium">Stock</th>
+                    <th class="px-4 py-2 text-right font-medium">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="productTableBody" class="divide-y divide-slate-800">
+                <tr>
+                    <td colspan="6" class="px-4 py-6 text-center text-slate-400">
+                        Chargement des produits…
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- Modal création / édition -->
+<div id="productModal"
+     class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl shadow-slate-950/60 w-full max-w-lg p-5 text-xs">
+        <div class="flex items-center justify-between mb-3">
+            <h2 id="productModalTitle" class="text-sm font-semibold text-slate-100">Nouveau produit</h2>
+            <button class="text-slate-400 hover:text-slate-200" onclick="closeProductModal()">✕</button>
+        </div>
+
+        <form id="productForm" onsubmit="submitProductForm(event)">
+            <input type="hidden" id="productId">
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="col-span-2">
+                    <label class="block mb-1 text-slate-300">Nom</label>
+                    <input id="productName" type="text" required
+                           class="w-full bg-slate-950/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block mb-1 text-slate-300">Catégorie</label>
+                    <select id="productCategory"
+                            class="w-full bg-slate-950/60 border border-slate-700 rounded-xl px-2 py-2 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <option value="">Sélectionner…</option>
+                        <option value="Électronique">Électronique</option>
+                        <option value="Mode">Mode</option>
+                        <option value="Maison">Maison</option>
+                        <option value="Sport">Sport</option>
+                        <option value="Livres">Livres</option>
+                        <option value="Jardin">Jardin</option>
+                    </select>
+                </div>
+
+
+                <div>
+                    <label class="block mb-1 text-slate-300">Marque</label>
+                    <input id="productBrand" type="text"
+                           class="w-full bg-slate-950/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100">
+                </div>
+
+                <div>
+                    <label class="block mb-1 text-slate-300">Prix (€)</label>
+                    <input id="productPrice" type="number" step="0.01" required
+                           class="w-full bg-slate-950/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100">
+                </div>
+
+                <div>
+                    <label class="block mb-1 text-slate-300">Stock</label>
+                    <input id="productStock" type="number" min="0"
+                           class="w-full bg-slate-950/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100">
+                </div>
+
+                <div class="col-span-2">
+                    <label class="block mb-1 text-slate-300">Description</label>
+                    <textarea id="productDescription" rows="2"
+                              class="w-full bg-slate-950/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"></textarea>
+                </div>
+
+                <div class="flex items-center gap-2 col-span-2">
+                    <input id="productAvailable" type="checkbox"
+                           class="h-4 w-4 border-slate-600 rounded bg-slate-900 text-indigo-500">
+                    <label for="productAvailable" class="text-slate-300">Disponible</label>
+                </div>
+            </div>
+
+            <div class="mt-4 flex items-center justify-end gap-2">
+                <button type="button"
+                        class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700"
+                        onclick="closeProductModal()">
+                    Annuler
+                </button>
+                <button type="submit"
+                        class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-500">
+                    Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let products = [];
+
+    // ---------- Chargement initial ----------
+    document.addEventListener('DOMContentLoaded', () => {
+        loadProducts();
+    });
+
+    // ---------- API helpers ----------
+    async function loadProducts() {
+        const tbody = document.getElementById('productTableBody');
+        tbody.innerHTML = `
+        <tr>
+            <td colspan="6" class="px-4 py-6 text-center text-slate-400">
+                Chargement des produits…
+            </td>
+        </tr>`;
+
+        try {
+            const res = await fetch('/api/products');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            products = await res.json();
+            renderTable();
+        } catch (e) {
+            console.error(e);
+            tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="px-4 py-6 text-center text-red-300 bg-red-900/40">
+                    Erreur lors du chargement des produits.
+                </td>
+            </tr>`;
+        }
+    }
+
+    async function submitProductForm(event) {
+        event.preventDefault();
+
+        const id = document.getElementById('productId').value || null;
+        const product = {
+            name: document.getElementById('productName').value,
+            category: document.getElementById('productCategory').value,
+            brand: document.getElementById('productBrand').value,
+            price: parseFloat(document.getElementById('productPrice').value),
+            stock: parseInt(document.getElementById('productStock').value || '0', 10),
+            description: document.getElementById('productDescription').value,
+            isAvailable: document.getElementById('productAvailable').checked
+        };
+
+        const url = id ? `/api/products/${id}` : '/api/products';
+        const method = id ? 'PUT' : 'POST';
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(product)
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+
+            await loadProducts();
+            closeProductModal();
+        } catch (e) {
+            console.error(e);
+            alert("Erreur lors de l'enregistrement du produit");
+        }
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Supprimer ce produit ?')) return;
+
+        try {
+            const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
+            if (!res.ok && res.status !== 204) throw new Error('HTTP ' + res.status);
+            await loadProducts();
+        } catch (e) {
+            console.error(e);
+            alert('Erreur lors de la suppression');
+        }
+    }
+
+    // ---------- UI ----------
+    function renderTable() {
+        const tbody = document.getElementById('productTableBody');
+        const countSpan = document.getElementById('productCount');
+
+        if (!products.length) {
+            tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="px-4 py-6 text-center text-slate-400">
+                    Aucun produit pour le moment.
+                </td>
+            </tr>`;
+            countSpan.textContent = '0 produit';
+            return;
+        }
+
+        countSpan.textContent = `${products.length} produit${products.length > 1 ? 's' : ''}`;
+
+        tbody.innerHTML = products.map(p => `
+        <tr class="hover:bg-slate-800/60 transition">
+            <td class="px-4 py-2 text-slate-100">${p.name || ''}</td>
+            <td class="px-4 py-2 text-slate-300">${p.category || '-'}</td>
+            <td class="px-4 py-2 text-slate-300">${p.brand || '-'}</td>
+            <td class="px-4 py-2 text-right text-slate-100">${(p.price ?? 0).toFixed(2)}</td>
+            <td class="px-4 py-2 text-center">
+                <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px]
+                    ${p.isAvailable ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                    ${p.isAvailable ? 'En stock' : 'Rupture'}
+                </span>
+            </td>
+            <td class="px-4 py-2 text-right space-x-1">
+                <button class="px-2 py-1 rounded-lg bg-slate-800 text-[11px] text-slate-100 hover:bg-slate-700"
+                        onclick="openProductModal('${p.id}')">
+                    Éditer
+                </button>
+                <button class="px-2 py-1 rounded-lg bg-red-700/80 text-[11px] text-red-50 hover:bg-red-600"
+                        onclick="deleteProduct('${p.id}')">
+                    Suppr.
+                </button>
+            </td>
+        </tr>
+    `).join('');
+    }
+
+    function openProductModal(id) {
+        const modal = document.getElementById('productModal');
+        const title = document.getElementById('productModalTitle');
+        const form = document.getElementById('productForm');
+        form.reset();
+        document.getElementById('productId').value = '';
+
+        if (id) {
+            const p = products.find(pr => pr.id === id);
+            if (p) {
+                title.textContent = 'Modifier le produit';
+                document.getElementById('productId').value = p.id;
+                document.getElementById('productName').value = p.name || '';
+                document.getElementById('productCategory').value = p.category || '';
+                document.getElementById('productBrand').value = p.brand || '';
+                document.getElementById('productPrice').value = p.price ?? 0;
+                document.getElementById('productStock').value = p.stock ?? 0;
+                document.getElementById('productDescription').value = p.description || '';
+                document.getElementById('productAvailable').checked = !!p.isAvailable;
+            }
+        } else {
+            title.textContent = 'Nouveau produit';
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeProductModal() {
+        const modal = document.getElementById('productModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+</script>
+
+</body>
+</html>

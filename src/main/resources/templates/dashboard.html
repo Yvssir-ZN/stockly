@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Stockly</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-50">
+
+<!-- Header avec logo agrandi -->
+<header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+        <!-- Logo + Titre -->
+        <div class="flex items-center gap-4">
+            <img th:src="@{/images/stockly.jpeg}"
+                 alt="Stockly Logo"
+                 class="w-16 h-16 rounded-xl object-cover shadow-xl shadow-indigo-500/30">
+            <div>
+                <h1 class="text-xl font-bold text-slate-50">Stockly</h1>
+                <p class="text-xs text-slate-400">Gestion de stock intelligente</p>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex items-center gap-2">
+            <a th:href="@{/}"
+               class="px-4 py-2 text-xs font-medium rounded-lg bg-indigo-600 text-white shadow-lg shadow-indigo-600/40">
+                Dashboard
+            </a>
+            <a th:href="@{/search}"
+               class="px-4 py-2 text-xs font-medium rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+                Recherche
+            </a>
+            <a th:href="@{/crud}"
+               class="px-4 py-2 text-xs font-medium rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+                Gestion CRUD
+            </a>
+        </nav>
+    </div>
+</header>
+
+
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Cards de stats (taille réduite) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <article class="rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 p-3 shadow-lg shadow-indigo-900/30">
+            <div class="flex items-center justify-between text-[10px] text-indigo-100/70 uppercase tracking-wide mb-1">
+                <span>Total produits</span>
+                <span>📦</span>
+            </div>
+            <p id="totalProducts" class="text-2xl font-bold">0</p>
+        </article>
+
+        <article class="rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 p-3 shadow-lg shadow-emerald-900/30">
+            <div class="flex items-center justify-between text-[10px] text-emerald-100/70 uppercase tracking-wide mb-1">
+                <span>Prix moyen</span>
+                <span>💰</span>
+            </div>
+            <p id="avgPrice" class="text-2xl font-bold">0€</p>
+        </article>
+
+        <article class="rounded-xl bg-gradient-to-br from-sky-500 to-cyan-500 p-3 shadow-lg shadow-sky-900/30">
+            <div class="flex items-center justify-between text-[10px] text-sky-100/70 uppercase tracking-wide mb-1">
+                <span>Catégories</span>
+                <span>📂</span>
+            </div>
+            <p id="totalCategories" class="text-2xl font-bold">0</p>
+        </article>
+
+        <article class="rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 p-3 shadow-lg shadow-amber-900/30">
+            <div class="flex items-center justify-between text-[10px] text-amber-100/70 uppercase tracking-wide mb-1">
+                <span>Marques</span>
+                <span>🏷️</span>
+            </div>
+            <p id="totalBrands" class="text-2xl font-bold">0</p>
+        </article>
+    </section>
+
+    <!-- Recherche rapide -->
+    <section class="space-y-3">
+        <h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <span>🔎</span> <span>Recherche rapide</span>
+        </h2>
+
+        <div class="flex gap-2">
+            <input id="quickSearch"
+                   type="text"
+                   class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                   placeholder="Rechercher un produit (nom, description, marque…)">
+            <button type="button"
+                    class="px-4 py-2 text-xs rounded-xl bg-indigo-600 text-white hover:bg-indigo-500"
+                    onclick="performQuickSearch()">
+                Rechercher
+            </button>
+        </div>
+
+        <div id="quickSearchResults" class="space-y-2 text-xs"></div>
+    </section>
+
+    <!-- Graphique : distribution par catégorie -->
+    <section>
+        <h2 class="text-sm font-semibold text-slate-100 mb-3 flex items-center gap-2">
+            <span>📊</span> <span>Distribution par catégorie</span>
+        </h2>
+
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-lg shadow-slate-950/40">
+            <div class="relative h-64">
+                <canvas id="categoryChart" class="w-full h-full"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Répartition des prix -->
+    <section>
+        <h2 class="text-sm font-semibold text-slate-100 mb-3 flex items-center gap-2">
+            <span>💰</span> <span>Répartition des prix</span>
+        </h2>
+
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-lg shadow-slate-950/40">
+            <div class="relative h-64">
+                <canvas id="priceRangeChart" class="w-full h-full"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Top marques + Statistiques de prix -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <article class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-lg shadow-slate-950/40">
+            <h2 class="text-sm font-semibold mb-3 flex items-center gap-2 text-slate-100">
+                <span>🏷️</span> <span>Top marques</span>
+            </h2>
+            <div class="relative h-64">
+                <canvas id="brandChart" class="w-full h-full"></canvas>
+            </div>
+        </article>
+
+        <article class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-lg shadow-slate-950/40">
+            <h2 class="text-sm font-semibold mb-3 flex items-center gap-2 text-slate-100">
+                <span>📈</span> <span>Statistiques de prix</span>
+            </h2>
+            <div class="relative h-64">
+                <canvas id="priceStatsChart" class="w-full h-full"></canvas>
+            </div>
+        </article>
+    </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/api.js}"></script>
+<script th:src="@{/js/charts.js}"></script>
+<script th:src="@{/js/dashboard.js}"></script>
+
+</body>
+</html>
